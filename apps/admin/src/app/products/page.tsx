@@ -165,37 +165,61 @@ export default function AdminProductsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    try {
-      setIsUploading(true);
-      const reader = new FileReader();
+    // Reset input so user can re-select the same file later
+    e.target.value = '';
 
-      reader.onload = async () => {
+    setIsUploading(true);
+    const reader = new FileReader();
+
+    reader.onerror = () => {
+      alert('Gagal membaca file gambar dari komputer Anda.');
+      setIsUploading(false);
+    };
+
+    reader.onload = async () => {
+      try {
         const base64 = reader.result as string;
+        const token = typeof window !== 'undefined' ? localStorage.getItem('atelier_admin_token') : null;
         const res = await fetch(`${API_URL}/upload`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({
             filename: file.name,
             base64,
           }),
         });
 
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          let errMsg = `HTTP ${res.status}`;
+          try {
+            const parsed = JSON.parse(errText);
+            errMsg = parsed?.error?.message || parsed?.message || errMsg;
+          } catch (_) {}
+          alert(`Gagal mengupload file gambar: ${errMsg}`);
+          return;
+        }
+
         const json = await res.json();
-        if (json.success && json.data?.url) {
-          setImageUrls((prev) => [json.data.url, ...prev]);
+        const uploadedUrl = json?.data?.url || json?.data?.data?.url || json?.url;
+        if (json.success && uploadedUrl) {
+          setImageUrls((prev) => [uploadedUrl, ...prev]);
           showToast(`File ${file.name} berhasil di-upload dan dijadikan Cover!`);
         } else {
-          alert('Gagal mengupload file gambar.');
+          alert('Gagal mengupload file gambar: URL tidak ditemukan di respon server.');
         }
+      } catch (err: any) {
+        console.error('Upload error:', err);
+        alert(`Terjadi kesalahan saat upload: ${err?.message || 'Koneksi ke API gagal'}`);
+      } finally {
         setIsUploading(false);
-      };
+      }
+    };
 
-      reader.readAsDataURL(file);
-    } catch (err) {
-      console.error(err);
-      alert('Terjadi kesalahan saat upload.');
-      setIsUploading(false);
-    }
+    reader.readAsDataURL(file);
   };
 
   const handleRemoveImage = (index: number) => {
