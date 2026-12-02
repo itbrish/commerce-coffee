@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShoppingBag, Scale } from 'lucide-react';
+import { ShoppingCart, Scale, FileText } from 'lucide-react';
 import { useCartStore } from '../../../lib/cart-store';
 import { useCompareStore } from '../../../lib/compare-store';
 import { WhatsAppIcon } from '../../../components/WhatsAppIcon';
@@ -32,37 +32,38 @@ export function ProductActionButtons({ product }: { product: any }) {
     });
   };
 
-  const handleWhatsAppInquiry = () => {
+  const handleWhatsAppQuotation = () => {
     const waNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '6281234567890';
-    const text = `Halo Atelier du Café, saya tertarik dengan mesin *${product.name}* (SKU: ${product.sku}) seharga ${formatRupiah(product.price)}.\n\nMohon info mengenai ketersediaan unit, demo langsung di showroom, dan opsi cicilan. Terima kasih.`;
+    const text = `Halo Tim Brewparts, saya ingin *Request a Quotation* untuk produk:\n\n• Nama: *${product.name}*\n• Part No. / SKU: *${product.sku}*\n• Brand: ${product.brand?.name || '-'}\n• Estimasi Harga: ${formatRupiah(product.price)}\n\nMohon info ketersediaan stok, kompatibilitas mesin, dan penawaran resmi. Terima kasih.`;
     window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   return (
     <div className="space-y-3">
-      {/* 1. Add to Bag (Direct Purchase) */}
+      {/* 1. Primary CTA: Request a Quotation (Brewparts Red) */}
+      <button
+        type="button"
+        onClick={handleWhatsAppQuotation}
+        className="w-full flex items-center justify-center space-x-2.5 bg-[#E1251B] hover:bg-[#C41E15] text-white py-3.5 px-5 rounded-xl text-xs sm:text-sm tracking-wider uppercase font-bold transition-all shadow-lg shadow-[#E1251B]/20 active:scale-[0.99] group"
+      >
+        <FileText className="w-4 h-4" />
+        <span>REQUEST A QUOTATION</span>
+        <div className="w-4 h-4 flex items-center justify-center group-hover:scale-110 transition-transform">
+          <WhatsAppIcon className="w-4 h-4" color="#ffffff" />
+        </div>
+      </button>
+
+      {/* 2. Secondary CTA: Add to Cart (Direct Purchase) */}
       <button
         type="button"
         onClick={handleAddToCart}
-        className="w-full flex items-center justify-center space-x-3 bg-[#2C2825] hover:bg-stone-900 text-cream-50 py-4 text-xs tracking-[0.2em] uppercase font-medium transition-all shadow-md"
+        className="w-full flex items-center justify-center space-x-2.5 bg-[#141517] hover:bg-zinc-800 text-white py-3.5 px-5 rounded-xl text-xs tracking-wider uppercase font-bold transition-all shadow-sm"
       >
-        <ShoppingBag className="w-4 h-4" />
-        <span>Tambah ke Keranjang</span>
+        <ShoppingCart className="w-4 h-4" />
+        <span>TAMBAH KE KERANJANG</span>
       </button>
 
-      {/* 2. Official WhatsApp VIP Concierge Button */}
-      <button
-        type="button"
-        onClick={handleWhatsAppInquiry}
-        className="w-full flex items-center justify-center space-x-3 border border-[#25D366] text-stone-900 bg-emerald-50/50 hover:bg-emerald-100/70 py-3.5 text-xs tracking-[0.2em] uppercase font-bold transition-all shadow-sm group"
-      >
-        <div className="w-5 h-5 flex items-center justify-center group-hover:scale-110 transition-transform">
-          <WhatsAppIcon className="w-5 h-5" color="#25D366" />
-        </div>
-        <span>Konsultasi Mesin via WhatsApp</span>
-      </button>
-
-      {/* 3. Add to Technical Comparison */}
+      {/* 3. Technical Comparison */}
       <button
         type="button"
         onClick={() =>
@@ -76,10 +77,10 @@ export function ProductActionButtons({ product }: { product: any }) {
             specifications: product.specifications || {},
           })
         }
-        className="w-full flex items-center justify-center space-x-2 text-stone-600 hover:text-stone-950 py-2.5 text-xs tracking-widest uppercase transition-colors"
+        className="w-full flex items-center justify-center space-x-2 text-zinc-600 hover:text-[#141517] border border-zinc-300 hover:border-zinc-500 bg-white rounded-xl py-2.5 text-xs tracking-wider uppercase font-semibold transition-colors"
       >
-        <Scale className="w-3.5 h-3.5 text-[#B58A63]" />
-        <span>{isCompared ? 'Hapus dari Komparasi' : 'Bandingkan dengan Mesin Lain'}</span>
+        <Scale className="w-3.5 h-3.5 text-[#E1251B]" />
+        <span>{isCompared ? 'Hapus dari Komparasi' : 'Bandingkan Spesifikasi Teknis'}</span>
       </button>
     </div>
   );

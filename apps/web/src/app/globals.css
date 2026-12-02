@@ -10,9 +10,9 @@
   }
 
   body {
-    background-color: #FDFBF7;
-    color: #1A1918;
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #F4F5F7;
+    color: #141517;
+    font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
@@ -22,8 +22,8 @@
   }
 
   h1, h2, h3, h4, .font-editorial {
-    font-family: 'Playfair Display', Georgia, serif;
-    letter-spacing: -0.02em;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.025em;
   }
 
   .font-price {
@@ -48,15 +48,18 @@
   padding-right: env(safe-area-inset-right, 0px);
 }
 
-/* Custom Luxury Scrollbar */
+/* Custom Industrial Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F4ECD8;
+  background: #E5E7EB;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C5A880;
+  background: #374151;
   border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #E1251B;
 }

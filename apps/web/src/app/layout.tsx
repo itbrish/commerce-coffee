@@ -8,11 +8,11 @@ import { CompareModal } from '../components/CompareModal';
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp';
 
 export const metadata: Metadata = {
-  title: 'BREWPARTS | Precision Espresso Machines, Grinders & Spare Parts',
-  description: 'Distributor resmi mesin espresso komersial, home prosumer, grinder presisi, dan suku cadang original. Workshop & servis terpercaya oleh PT Satu Saudara Sedarah.',
+  title: 'BREWPARTS | Espresso Machine Spare Parts & Technical Solutions',
+  description: 'The Right Parts. The Right Performance. Pusat suku cadang mesin espresso komersial, identifikasi part number, dan layanan teknis oleh PT Satu Saudara Sedarah.',
   openGraph: {
-    title: 'BREWPARTS - Precision Coffee Machinery & Genuine Parts',
-    description: 'Designed for exceptional extraction. La Marzocco, Rocket, Victoria Arduino, Nuova Simonelli, Mazzer & genuine spare parts.',
+    title: 'BREWPARTS — The Engineer You Can Trust',
+    description: 'Espresso machine spare parts, technical support, and after-sales service for Nuova Simonelli, Victoria Arduino, La Marzocco, Rancilio, Mazzer & more.',
     type: 'website',
   },
 };
@@ -22,7 +22,7 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: 'cover' as const,
-  themeColor: '#1C1A19',
+  themeColor: '#141517',
 };
 
 export default function RootLayout({
@@ -37,7 +37,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -77,7 +77,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#FDFBF7] text-[#1A1918]">
+      <body className="min-h-screen flex flex-col bg-[#F4F5F7] text-[#141517]">
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />

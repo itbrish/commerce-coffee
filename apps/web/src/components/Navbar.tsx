@@ -3,53 +3,51 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShoppingBag, Search, Menu, X, Scale, ChevronDown, ArrowRight } from 'lucide-react';
+import {
+  ShoppingCart,
+  Search,
+  Menu,
+  X,
+  Scale,
+  ChevronDown,
+  ArrowRight,
+  Wrench,
+  Cpu,
+  FileText,
+  HelpCircle,
+} from 'lucide-react';
 import { useCartStore } from '../lib/cart-store';
 import { useCompareStore } from '../lib/compare-store';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
-const SPARE_PART_CATEGORIES = [
-  { name: 'Gasket Mesin Kopi', slug: 'gasket-mesin-kopi', tag: 'Group Head Seal & Silicon' },
-  { name: 'Keypad Button', slug: 'keypad-button', tag: 'Touch Membrane & Buttons' },
-  { name: 'Elektrikal', slug: 'elektrikal', tag: 'SSR, Heater & Relay' },
-  { name: 'Solenoid Valve', slug: 'solenoid-valve', tag: 'Parker / ODE 2 & 3 Way' },
-  { name: 'Fitting Nepel Nut', slug: 'fitting-nepel-nut', tag: 'Brass & Copper Fittings' },
-  { name: 'Expansion Valve Anti Vaccum', slug: 'expansion-valve-anti-vaccum', tag: 'Boiler Safety & OPV' },
-  { name: 'Pump Head Rotary Vane Pump', slug: 'pump-head-rotary-vane-pump', tag: 'Procon & Fluid-o-Tech' },
+const PRODUCT_CATEGORIES = [
+  { name: 'Pump Head Rotary Vane Pump', slug: 'pump-head-rotary-vane-pump', tag: 'Pumps & Motors' },
+  { name: 'Solenoid Valve', slug: 'solenoid-valve', tag: 'Valves & Solenoids' },
+  { name: 'Expansion Valve Anti Vaccum', slug: 'expansion-valve-anti-vaccum', tag: 'Valves & Boiler Safety' },
+  { name: 'Gasket Mesin Kopi', slug: 'gasket-mesin-kopi', tag: 'Group Head & Seals' },
+  { name: 'Keypad Button', slug: 'keypad-button', tag: 'Control & Membrane' },
+  { name: 'Elektrikal', slug: 'elektrikal', tag: 'Heating, SSR & Relay' },
+  { name: 'Fitting Nepel Nut', slug: 'fitting-nepel-nut', tag: 'Hydraulic & Fittings' },
 ];
 
-const COFFEE_MACHINE_BRANDS = [
-  { name: 'La Marzocco', slug: 'la-marzocco', desc: 'Commercial & Luxury Home Espresso', origin: 'Florence, Italy' },
-  { name: 'Victoria Arduino', slug: 'victoria-arduino', desc: 'Gravimetric & NEO Technology', origin: 'Belforte, Italy' },
-  { name: 'Nuova Simonelli', slug: 'nuova-simonelli', desc: 'WBC Certified High-Volume Machines', origin: 'Marche, Italy' },
-  { name: 'Rocket Espresso', slug: 'rocket-espresso', desc: 'Fatto a Mano in Milano', origin: 'Milano, Italy' },
-  { name: 'ECM Germany', slug: 'ecm', desc: 'German Engineering & Handcrafted Detail', origin: 'Heidelberg, Germany' },
-  { name: 'Rancilio', slug: 'rancilio', desc: 'Historic Italian Espresso Heritage', origin: 'Parabiago, Italy' },
+const SUPPORTED_BRANDS = [
+  { name: 'La Marzocco', slug: 'la-marzocco', origin: 'Florence, Italy' },
+  { name: 'Victoria Arduino', slug: 'victoria-arduino', origin: 'Belforte, Italy' },
+  { name: 'Nuova Simonelli', slug: 'nuova-simonelli', origin: 'Marche, Italy' },
+  { name: 'Rocket Espresso', slug: 'rocket-espresso', origin: 'Milano, Italy' },
+  { name: 'Rancilio', slug: 'rancilio', origin: 'Parabiago, Italy' },
+  { name: 'ECM Germany', slug: 'ecm', origin: 'Heidelberg, Germany' },
+  { name: 'Mazzer', slug: 'mazzer', origin: 'Venice, Italy' },
 ];
 
 export function Navbar() {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [categoryOpen, setCategoryOpen] = useState(false);
-  const [brandOpen, setBrandOpen] = useState(false);
-  const [mobileCategoryOpen, setMobileCategoryOpen] = useState(false);
-  const [mobileBrandOpen, setMobileBrandOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<'products' | 'brands' | 'support' | null>(null);
+  const [mobileSection, setMobileSection] = useState<'products' | 'brands' | 'support' | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const categoryDropdownRef = useRef<HTMLDivElement>(null);
-  const brandDropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(event.target as Node)) {
-        setCategoryOpen(false);
-      }
-      if (brandDropdownRef.current && !brandDropdownRef.current.contains(event.target as Node)) {
-        setBrandOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const navRef = useRef<HTMLDivElement>(null);
 
   const totalCartItems = useCartStore((state) => state.getTotalItems());
   const openCart = useCartStore((state) => state.openCart);
@@ -58,266 +56,342 @@ export function Navbar() {
 
   const waNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '6281234567890';
 
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       router.push(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
       setMobileMenuOpen(false);
+      setSearchOpen(false);
     }
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FDFBF7]/95 backdrop-blur-md border-b border-[#EAE7E1] transition-all">
-      {/* Top Banner / Showroom Concierge Note */}
-      <div className="bg-[#1C1A19] text-[#E8D8C8] text-[9px] sm:text-[11px] tracking-[0.2em] sm:tracking-[0.25em] uppercase py-1.5 px-4 text-center font-sans flex items-center justify-center space-x-2">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#25D366] animate-pulse shrink-0" />
-        <span className="truncate">Brewparts Official • Precision Espresso Machinery & Parts • Authorized Technical Service</span>
+    <header ref={navRef} className="sticky top-0 z-40 bg-[#141517]/95 backdrop-blur-md border-b border-zinc-800 text-white">
+      {/* Top Industrial Technical Bar */}
+      <div className="bg-[#0B0C0E] border-b border-zinc-800/80 text-zinc-400 text-[10px] tracking-[0.18em] uppercase py-1.5 px-4 flex items-center justify-between max-w-7xl mx-auto">
+        <div className="flex items-center space-x-2 truncate">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#E1251B] animate-pulse shrink-0" />
+          <span className="truncate font-medium text-zinc-300">
+            ESPRESSO MACHINE SPARE PARTS &amp; TECHNICAL SOLUTIONS • PT SATU SAUDARA SEDARAH
+          </span>
+        </div>
+        <div className="hidden md:flex items-center space-x-4 shrink-0 text-[10px] font-mono text-zinc-400">
+          <Link href="/technical-support" className="hover:text-white transition-colors">
+            PARTS IDENTIFICATION
+          </Link>
+          <span className="text-zinc-700">|</span>
+          <a
+            href={`https://wa.me/${waNumber}?text=${encodeURIComponent('Halo Brewparts Technical Support, saya ingin tanya ketersediaan spare parts.')}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-emerald-400 hover:text-emerald-300 transition-colors flex items-center space-x-1"
+          >
+            <span>WHATSAPP TECHNICAL SUPPORT</span>
+          </a>
+        </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6">
-        {/* Mobile Menu Button */}
-        <div className="flex items-center xl:hidden">
+      {/* Main Navigation Row */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+        {/* Left: Mobile Trigger + Brand */}
+        <div className="flex items-center space-x-3">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="text-stone-800 hover:text-stone-950 p-2 -ml-2 rounded-lg active:bg-stone-200"
+            className="xl:hidden text-zinc-300 hover:text-white p-2 -ml-2 rounded-lg hover:bg-zinc-800"
             aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
+
+          <Link href="/" onClick={() => setOpenDropdown(null)} className="flex items-center space-x-2.5 shrink-0 group">
+            <div className="w-9 h-9 rounded-lg bg-[#E1251B] flex items-center justify-center shadow-lg shadow-[#E1251B]/25 group-hover:bg-[#C41E15] transition-colors">
+              <Cpu className="w-5 h-5 text-white stroke-[2.2]" />
+            </div>
+            <div>
+              <span className="text-lg sm:text-xl tracking-[0.12em] text-white font-extrabold block leading-none uppercase">
+                BREWPARTS
+              </span>
+              <span className="text-[8px] sm:text-[9px] tracking-[0.22em] text-zinc-400 uppercase font-mono block mt-1">
+                THE ENGINEER YOU CAN TRUST
+              </span>
+            </div>
+          </Link>
         </div>
 
-        {/* 1. Left Section: Brand Logo & Main Nav */}
-        <div className="flex items-center space-x-8">
-          <Link href="/" className="inline-block shrink-0">
-            <span className="font-serif text-xl sm:text-2xl md:text-3xl tracking-wider text-stone-900 font-semibold block uppercase">
-              Brewparts
-            </span>
-            <span className="text-[8px] sm:text-[9px] tracking-[0.25em] sm:tracking-[0.3em] text-[#8C827A] uppercase font-sans block -mt-1 font-medium">
-              Precision Machinery & Parts
-            </span>
+        {/* Center: Main Industrial Navigation */}
+        <nav className="hidden xl:flex items-center space-x-7 text-[12px] tracking-[0.14em] uppercase font-semibold text-zinc-300">
+          <Link
+            href="/"
+            onClick={() => setOpenDropdown(null)}
+            className="hover:text-white transition-colors py-2"
+          >
+            Home
           </Link>
 
-          <nav className="hidden xl:flex items-center space-x-7 text-[12px] tracking-[0.2em] uppercase font-medium text-stone-700">
-            {/* 1. HOME */}
-            <Link href="/" className="hover:text-stone-950 transition-colors py-2">
-              Home
-            </Link>
+          {/* PRODUCTS DROPDOWN */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenDropdown(openDropdown === 'products' ? null : 'products')}
+              className={`flex items-center space-x-1 hover:text-white transition-colors py-2 ${openDropdown === 'products' ? 'text-[#E1251B]' : ''}`}
+            >
+              <span>Products</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${openDropdown === 'products' ? 'rotate-180 text-[#E1251B]' : 'text-zinc-500'}`} />
+            </button>
 
-            {/* 2. CATEGORY (Spare Parts Dropdown) */}
-            <div className="relative" ref={categoryDropdownRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setCategoryOpen((prev) => !prev);
-                  setBrandOpen(false);
-                }}
-                className={`flex items-center space-x-1 hover:text-stone-950 transition-colors py-2 focus:outline-none ${categoryOpen ? 'text-[#B58A63] font-semibold' : ''}`}
-                aria-expanded={categoryOpen}
-              >
-                <span>Category</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 stroke-[2] ${categoryOpen ? 'rotate-180 text-[#B58A63]' : 'text-stone-400'}`} />
-              </button>
-
-              {categoryOpen && (
-                <div className="absolute top-full left-0 mt-2 w-80 bg-white border border-stone-200/90 shadow-2xl rounded-xl py-3 px-2 z-50 animate-fadeIn">
-                  <div className="px-3 pb-2 mb-2 border-b border-stone-100 flex items-center justify-between">
-                    <span className="text-[10px] tracking-[0.2em] uppercase text-[#8C827A] font-semibold">
-                      Spare Parts & Parts
-                    </span>
-                    <span className="text-[9px] bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded font-mono font-medium">
-                      7 Kategori
-                    </span>
+            {openDropdown === 'products' && (
+              <div className="absolute top-full left-0 mt-2 w-[480px] bg-[#1C1E22] border border-zinc-700/90 shadow-2xl rounded-xl p-4 z-50 grid grid-cols-12 gap-4">
+                <div className="col-span-7 space-y-1 border-r border-zinc-800 pr-3">
+                  <div className="px-2 pb-2 mb-1 border-b border-zinc-800 text-[10px] tracking-[0.2em] uppercase text-zinc-400 font-mono">
+                    Parts by Category
                   </div>
-                  <div className="space-y-0.5">
-                    {SPARE_PART_CATEGORIES.map((cat) => (
-                      <Link
-                        key={cat.slug}
-                        href={`/shop?category=${cat.slug}`}
-                        onClick={() => setCategoryOpen(false)}
-                        className="group flex items-center justify-between px-3 py-2 rounded-lg hover:bg-[#FAF7F2] transition-colors"
-                      >
-                        <div className="flex flex-col">
-                          <span className="text-[12px] font-medium text-stone-800 group-hover:text-[#B58A63] tracking-normal normal-case">
-                            {cat.name}
-                          </span>
-                          <span className="text-[10px] text-stone-400 tracking-normal normal-case">
-                            {cat.tag}
-                          </span>
-                        </div>
-                        <ArrowRight className="w-3.5 h-3.5 text-stone-300 group-hover:text-[#B58A63] group-hover:translate-x-0.5 transition-all opacity-0 group-hover:opacity-100" />
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-stone-100 px-2">
+                  {PRODUCT_CATEGORIES.map((cat) => (
                     <Link
-                      href="/shop?category=spare-parts"
-                      onClick={() => setCategoryOpen(false)}
-                      className="block text-center py-2 px-3 rounded-lg bg-stone-900 hover:bg-[#B58A63] text-white text-[10px] font-medium tracking-wider uppercase transition-colors"
+                      key={cat.slug}
+                      href={`/shop?category=${cat.slug}`}
+                      onClick={() => setOpenDropdown(null)}
+                      className="group flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-800/80 transition-colors"
                     >
-                      Lihat Semua Spare Parts
+                      <div>
+                        <span className="block text-xs font-medium text-white group-hover:text-[#E1251B] normal-case tracking-normal">
+                          {cat.name}
+                        </span>
+                        <span className="block text-[10px] text-zinc-400 normal-case tracking-normal">
+                          {cat.tag}
+                        </span>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-[#E1251B]" />
                     </Link>
-                  </div>
+                  ))}
                 </div>
-              )}
-            </div>
 
-            {/* 3. BRAND (Mesin Kopi Dropdown) */}
-            <div className="relative" ref={brandDropdownRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setBrandOpen((prev) => !prev);
-                  setCategoryOpen(false);
-                }}
-                className={`flex items-center space-x-1 hover:text-stone-950 transition-colors py-2 focus:outline-none ${brandOpen ? 'text-[#B58A63] font-semibold' : ''}`}
-                aria-expanded={brandOpen}
-              >
-                <span>Brand</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 stroke-[2] ${brandOpen ? 'rotate-180 text-[#B58A63]' : 'text-stone-400'}`} />
-              </button>
-
-              {brandOpen && (
-                <div className="absolute top-full left-0 mt-2 w-80 bg-white border border-stone-200/90 shadow-2xl rounded-xl py-3 px-2 z-50 animate-fadeIn">
-                  <div className="px-3 pb-2 mb-2 border-b border-stone-100 flex items-center justify-between">
-                    <span className="text-[10px] tracking-[0.2em] uppercase text-[#8C827A] font-semibold">
-                      Mesin Kopi by Brand
-                    </span>
-                    <span className="text-[9px] bg-amber-50 text-[#B58A63] border border-[#B58A63]/30 px-1.5 py-0.5 rounded font-mono font-medium">
-                      Official Espresso
-                    </span>
-                  </div>
-                  <div className="space-y-0.5">
-                    {COFFEE_MACHINE_BRANDS.map((b) => (
-                      <Link
-                        key={b.slug}
-                        href={`/shop?brand=${b.slug}`}
-                        onClick={() => setBrandOpen(false)}
-                        className="group flex items-center justify-between px-3 py-2 rounded-lg hover:bg-[#FAF7F2] transition-colors"
-                      >
-                        <div className="flex flex-col">
-                          <span className="text-[12px] font-medium text-stone-800 group-hover:text-[#B58A63] tracking-normal normal-case">
-                            {b.name}
-                          </span>
-                          <span className="text-[10px] text-stone-400 tracking-normal normal-case">
-                            {b.desc}
-                          </span>
-                        </div>
-                        <ArrowRight className="w-3.5 h-3.5 text-stone-300 group-hover:text-[#B58A63] group-hover:translate-x-0.5 transition-all opacity-0 group-hover:opacity-100" />
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-stone-100 px-2">
+                <div className="col-span-5 flex flex-col justify-between">
+                  <div className="space-y-1.5">
+                    <div className="px-2 pb-2 mb-1 border-b border-zinc-800 text-[10px] tracking-[0.2em] uppercase text-zinc-400 font-mono">
+                      Quick Filters
+                    </div>
+                    <Link
+                      href="/shop"
+                      onClick={() => setOpenDropdown(null)}
+                      className="block px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 hover:text-white normal-case tracking-normal"
+                    >
+                      Semua Katalog Produk
+                    </Link>
                     <Link
                       href="/shop?category=commercial-espresso-machines"
-                      onClick={() => setBrandOpen(false)}
-                      className="block text-center py-2 px-3 rounded-lg bg-stone-900 hover:bg-[#B58A63] text-white text-[10px] font-medium tracking-wider uppercase transition-colors"
+                      onClick={() => setOpenDropdown(null)}
+                      className="block px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 hover:text-white normal-case tracking-normal"
                     >
-                      Koleksi Semua Mesin Kopi
+                      Parts by Machine Model
+                    </Link>
+                    <Link
+                      href="/shop?category=spare-parts"
+                      onClick={() => setOpenDropdown(null)}
+                      className="block px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 hover:text-white normal-case tracking-normal"
+                    >
+                      Search by Part Number
+                    </Link>
+                    <Link
+                      href="/#services"
+                      onClick={() => setOpenDropdown(null)}
+                      className="block px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 hover:text-white normal-case tracking-normal"
+                    >
+                      Jasa Service &amp; Overhaul
                     </Link>
                   </div>
-                </div>
-              )}
-            </div>
 
-            {/* 4. CONSULTATION */}
-            <Link
-              href="/consultation"
-              className="hover:text-stone-950 transition-colors py-2 flex items-center space-x-1"
-            >
-              <span>Consultation</span>
-            </Link>
-          </nav>
-        </div>
-
-        {/* 2. Center Section: PENCARIAN DI TENGAH (Desktop & Tablet) */}
-        <div className="hidden md:flex flex-1 max-w-sm lg:max-w-md mx-3 lg:mx-6">
-          <form onSubmit={handleSearch} className="w-full relative flex items-center group">
-            <div className="relative w-full flex items-center">
-              <input
-                type="text"
-                placeholder="Cari mesin espresso, grinder, sparepart..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-[#FAF7F2] hover:bg-white focus:bg-white border border-[#DDD7CD] hover:border-stone-400 focus:border-[#B58A63] rounded-full pl-10 pr-20 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#B58A63]/20 transition-all shadow-sm"
-              />
-              <button
-                type="submit"
-                className="absolute left-3.5 flex items-center justify-center text-stone-400 group-focus-within:text-[#B58A63] hover:text-[#B58A63] transition-colors"
-                title="Cari produk"
-              >
-                <Search className="w-4 h-4 stroke-[2]" />
-              </button>
-
-              <div className="absolute right-1.5 flex items-center space-x-1">
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="text-stone-400 hover:text-stone-700 p-1 rounded-full hover:bg-stone-200/60 transition-colors"
-                    title="Hapus pencarian"
+                  <Link
+                    href="/shop"
+                    onClick={() => setOpenDropdown(null)}
+                    className="mt-4 block text-center py-2.5 px-3 rounded-lg bg-[#E1251B] hover:bg-[#C41E15] text-white text-[11px] font-bold tracking-wider uppercase transition-colors"
                   >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  className="bg-stone-900 hover:bg-[#B58A63] text-cream-50 px-2.5 py-1 rounded-full text-[10px] font-medium tracking-wider uppercase transition-all shadow-sm flex items-center space-x-1 active:scale-95"
-                  title="Klik untuk mencari"
-                >
-                  <span>Cari</span>
-                </button>
+                    Explore All Parts →
+                  </Link>
+                </div>
               </div>
-            </div>
-          </form>
-        </div>
+            )}
+          </div>
 
-        {/* 3. Right Section: WhatsApp + Compare + Cart */}
-        <div className="flex items-center space-x-2 sm:space-x-4 text-stone-800 shrink-0">
+          {/* BRANDS DROPDOWN */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenDropdown(openDropdown === 'brands' ? null : 'brands')}
+              className={`flex items-center space-x-1 hover:text-white transition-colors py-2 ${openDropdown === 'brands' ? 'text-[#E1251B]' : ''}`}
+            >
+              <span>Brands</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${openDropdown === 'brands' ? 'rotate-180 text-[#E1251B]' : 'text-zinc-500'}`} />
+            </button>
+
+            {openDropdown === 'brands' && (
+              <div className="absolute top-full left-0 mt-2 w-80 bg-[#1C1E22] border border-zinc-700/90 shadow-2xl rounded-xl p-3 z-50">
+                <div className="px-2.5 pb-2 mb-2 border-b border-zinc-800 flex items-center justify-between">
+                  <span className="text-[10px] tracking-[0.2em] uppercase text-zinc-400 font-mono">
+                    Supported Machine Brands
+                  </span>
+                </div>
+                <div className="space-y-0.5">
+                  {SUPPORTED_BRANDS.map((b) => (
+                    <Link
+                      key={b.slug}
+                      href={`/shop?brand=${b.slug}`}
+                      onClick={() => setOpenDropdown(null)}
+                      className="group flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-800/80 transition-colors"
+                    >
+                      <div>
+                        <span className="block text-xs font-semibold text-white group-hover:text-[#E1251B] normal-case tracking-normal">
+                          {b.name}
+                        </span>
+                        <span className="block text-[10px] text-zinc-400 normal-case tracking-normal">
+                          {b.origin}
+                        </span>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-[#E1251B]" />
+                    </Link>
+                  ))}
+                </div>
+                <div className="mt-2 pt-2 border-t border-zinc-800">
+                  <Link
+                    href="/brands"
+                    onClick={() => setOpenDropdown(null)}
+                    className="block text-center py-2 px-3 rounded-lg bg-zinc-800 hover:bg-[#E1251B] text-white text-[11px] font-semibold tracking-wider uppercase transition-colors"
+                  >
+                    Lihat Semua Supported Brands →
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* TECHNICAL SUPPORT DROPDOWN */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenDropdown(openDropdown === 'support' ? null : 'support')}
+              className={`flex items-center space-x-1 hover:text-white transition-colors py-2 ${openDropdown === 'support' ? 'text-[#E1251B]' : ''}`}
+            >
+              <span>Support</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${openDropdown === 'support' ? 'rotate-180 text-[#E1251B]' : 'text-zinc-500'}`} />
+            </button>
+
+            {openDropdown === 'support' && (
+              <div className="absolute top-full left-0 mt-2 w-72 bg-[#1C1E22] border border-zinc-700/90 shadow-2xl rounded-xl p-3 z-50 space-y-1">
+                <Link
+                  href="/technical-support#identification"
+                  onClick={() => setOpenDropdown(null)}
+                  className="flex items-center space-x-3 px-3 py-2.5 rounded-lg hover:bg-zinc-800/80 transition-colors group"
+                >
+                  <Wrench className="w-4 h-4 text-[#E1251B] shrink-0" />
+                  <div>
+                    <span className="block text-xs font-semibold text-white normal-case tracking-normal">Parts Identification</span>
+                    <span className="block text-[10px] text-zinc-400 normal-case tracking-normal">Cek part number &amp; kecocokan</span>
+                  </div>
+                </Link>
+                <Link
+                  href="/technical-support#documents"
+                  onClick={() => setOpenDropdown(null)}
+                  className="flex items-center space-x-3 px-3 py-2.5 rounded-lg hover:bg-zinc-800/80 transition-colors group"
+                >
+                  <FileText className="w-4 h-4 text-[#E1251B] shrink-0" />
+                  <div>
+                    <span className="block text-xs font-semibold text-white normal-case tracking-normal">Technical Documents</span>
+                    <span className="block text-[10px] text-zinc-400 normal-case tracking-normal">Exploded diagram &amp; katalog</span>
+                  </div>
+                </Link>
+                <Link
+                  href="/technical-support#faq"
+                  onClick={() => setOpenDropdown(null)}
+                  className="flex items-center space-x-3 px-3 py-2.5 rounded-lg hover:bg-zinc-800/80 transition-colors group"
+                >
+                  <HelpCircle className="w-4 h-4 text-[#E1251B] shrink-0" />
+                  <div>
+                    <span className="block text-xs font-semibold text-white normal-case tracking-normal">FAQ Spare Parts</span>
+                    <span className="block text-[10px] text-zinc-400 normal-case tracking-normal">Panduan teknis umum</span>
+                  </div>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <Link
+            href="/about"
+            onClick={() => setOpenDropdown(null)}
+            className="hover:text-white transition-colors py-2"
+          >
+            About
+          </Link>
+
+          <Link
+            href="/contact"
+            onClick={() => setOpenDropdown(null)}
+            className="hover:text-white transition-colors py-2"
+          >
+            Contact
+          </Link>
+        </nav>
+
+        {/* Right: Utility Menu (Search, Compare, WhatsApp, Cart / Quotation) */}
+        <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+          {/* Search Trigger (Desktop & Tablet) */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen((prev) => !prev)}
+            className="p-2 text-zinc-300 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors"
+            title="Search Part Name or Part Number"
+            aria-label="Search"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+
           {/* Compare Trigger */}
           {compareCount > 0 && (
             <button
               type="button"
               onClick={openCompare}
-              className="relative p-2 hover:text-stone-950 transition-colors flex items-center space-x-1 text-xs uppercase tracking-widest text-[#B58A63] font-medium"
-              title="Bandingkan Mesin"
+              className="relative p-2 text-zinc-300 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors flex items-center space-x-1 text-xs font-mono"
+              title="Compare Technical Specs"
             >
-              <Scale className="w-5 h-5 stroke-[1.5]" />
+              <Scale className="w-5 h-5 text-[#E1251B]" />
               <span className="hidden sm:inline text-[11px]">({compareCount})</span>
             </button>
           )}
 
-          {/* OFFICIAL WHATSAPP VIP CONCIERGE BUTTON */}
+          {/* WhatsApp Business Quick CTA */}
           <a
-            href={`https://wa.me/${waNumber}?text=${encodeURIComponent('Halo Brewparts, saya ingin konsultasi pemilihan mesin kopi & spare parts.')}`}
+            href={`https://wa.me/${waNumber}?text=${encodeURIComponent('Halo Brewparts, saya ingin konsultasi teknis & pemesanan spare parts mesin espresso.')}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center space-x-2 bg-[#2C2825] hover:bg-stone-950 text-cream-50 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-none border border-stone-800 transition-all duration-300 shadow-md group"
-            title="Chat Official WhatsApp VIP Concierge"
+            className="hidden sm:flex items-center space-x-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white px-3 py-2 rounded-lg text-[11px] font-semibold tracking-wider uppercase transition-colors"
+            title="WhatsApp Business Technical Support"
           >
-            <div className="w-5 h-5 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-              <WhatsAppIcon className="w-4 h-4 sm:w-5 sm:h-5" color="#25D366" />
-            </div>
-            <div className="text-left hidden lg:block">
-              <span className="text-[11px] tracking-[0.2em] uppercase font-semibold block text-white leading-none">
-                WhatsApp VIP
-              </span>
-              <span className="text-[9px] tracking-widest text-[#B58A63] uppercase font-light block mt-0.5">
-                Live Concierge
-              </span>
-            </div>
+            <WhatsAppIcon className="w-4 h-4" color="#25D366" />
+            <span className="hidden lg:inline">WhatsApp</span>
           </a>
 
-          {/* Cart Trigger */}
+          {/* Cart / Request Quotation Trigger */}
           <button
             type="button"
             onClick={openCart}
-            className="relative p-2 sm:p-2.5 hover:text-stone-950 transition-colors border border-transparent hover:border-stone-300 active:scale-95"
-            aria-label="Shopping Bag"
+            className="relative p-2 sm:px-3 sm:py-2 bg-[#E1251B] hover:bg-[#C41E15] text-white rounded-lg transition-colors flex items-center space-x-2 shadow-md shadow-[#E1251B]/20 active:scale-95"
+            aria-label="Cart & Quotation"
           >
-            <ShoppingBag className="w-5 h-5 stroke-[1.5]" />
+            <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="hidden md:inline text-[11px] font-bold uppercase tracking-wider">
+              Quotation
+            </span>
             {totalCartItems > 0 && (
-              <span className="absolute top-0 right-0 sm:top-1 sm:right-0 bg-[#B58A63] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
+              <span className="bg-white text-[#141517] text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-extrabold">
                 {totalCartItems}
               </span>
             )}
@@ -325,141 +399,151 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Search Bar (Directly below header on small mobile screens) */}
-      <div className="md:hidden px-4 pb-2.5 pt-1 border-t border-stone-200/60 bg-[#FAF7F2]">
-        <form onSubmit={handleSearch} className="relative flex items-center group">
-          <input
-            type="text"
-            placeholder="Cari mesin, grinder, sparepart..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white border border-stone-300 focus:border-[#B58A63] rounded-full pl-9 pr-16 py-1.5 text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#B58A63]/20 transition-all shadow-sm"
-          />
-          <button
-            type="submit"
-            className="absolute left-3 flex items-center justify-center text-stone-400 group-focus-within:text-[#B58A63] hover:text-[#B58A63] transition-colors"
-            title="Cari produk"
-          >
-            <Search className="w-3.5 h-3.5 stroke-[2]" />
-          </button>
-          <div className="absolute right-1.5 flex items-center space-x-1">
-            {searchQuery && (
+      {/* Expandable Industrial Search Bar */}
+      {searchOpen && (
+        <div className="border-t border-zinc-800 bg-[#1C1E22] px-4 sm:px-6 py-3">
+          <form onSubmit={handleSearch} className="max-w-3xl mx-auto relative flex items-center">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-4 pointer-events-none" />
+            <input
+              type="text"
+              autoFocus
+              placeholder="Search by part name, part number (SKU), machine brand or model..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-[#141517] border border-zinc-700 focus:border-[#E1251B] rounded-lg pl-11 pr-28 py-2.5 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none font-sans"
+            />
+            <div className="absolute right-1.5 flex items-center space-x-1">
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="text-zinc-400 hover:text-white p-1.5"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
               <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="text-stone-400 hover:text-stone-700 p-1 rounded-full hover:bg-stone-100"
-                title="Hapus pencarian"
+                type="submit"
+                className="bg-[#E1251B] hover:bg-[#C41E15] text-white px-4 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider transition-colors"
               >
-                <X className="w-3.5 h-3.5" />
+                Search
               </button>
-            )}
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="xl:hidden border-t border-zinc-800 bg-[#181A1D] px-5 py-5 space-y-4 max-h-[80vh] overflow-y-auto">
+          <form onSubmit={handleSearch} className="relative flex items-center">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search part name or SKU..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-[#141517] border border-zinc-700 rounded-lg pl-10 pr-20 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#E1251B]"
+            />
             <button
               type="submit"
-              className="bg-stone-900 hover:bg-[#B58A63] text-white w-6 h-6 rounded-full flex items-center justify-center transition-all active:scale-90 shadow-sm"
-              title="Cari"
+              className="absolute right-1.5 bg-[#E1251B] text-white px-3 py-1 rounded text-[11px] font-bold uppercase"
             >
-              <Search className="w-3 h-3 text-white stroke-[2.2]" />
+              Cari
             </button>
-          </div>
-        </form>
-      </div>
+          </form>
 
-      {/* Mobile Menu Dropdown */}
-      {mobileMenuOpen && (
-        <div className="xl:hidden border-t border-stone-200 bg-[#FDFBF7] px-6 py-6 space-y-5 animate-fadeIn shadow-2xl">
-          <nav className="flex flex-col space-y-3.5 text-xs tracking-[0.2em] uppercase font-semibold text-stone-800">
-            {/* 1. HOME */}
-            <Link href="/" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-[#B58A63]">
+          <nav className="flex flex-col space-y-2 text-xs tracking-[0.15em] uppercase font-semibold text-zinc-200">
+            <Link href="/" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-[#E1251B]">
               Home
             </Link>
 
-            {/* 2. CATEGORY (Spare Parts Accordion) */}
-            <div className="border-y border-stone-200/80 py-2.5 my-0.5">
+            {/* Mobile Products Accordion */}
+            <div className="border-y border-zinc-800 py-2">
               <button
                 type="button"
-                onClick={() => setMobileCategoryOpen((prev) => !prev)}
-                className="w-full flex items-center justify-between py-1 text-stone-900 hover:text-[#B58A63] tracking-[0.2em] uppercase font-bold text-xs"
+                onClick={() => setMobileSection(mobileSection === 'products' ? null : 'products')}
+                className="w-full flex items-center justify-between py-1.5 text-white"
               >
-                <span>Category (Spare Parts)</span>
-                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${mobileCategoryOpen ? 'rotate-180 text-[#B58A63]' : ''}`} />
+                <span>Products</span>
+                <ChevronDown className={`w-4 h-4 transition-transform ${mobileSection === 'products' ? 'rotate-180 text-[#E1251B]' : ''}`} />
               </button>
-              {mobileCategoryOpen && (
-                <div className="pl-2 pr-1 pt-2.5 pb-1 space-y-2">
-                  {SPARE_PART_CATEGORIES.map((cat) => (
+              {mobileSection === 'products' && (
+                <div className="pl-3 pt-2 space-y-2 normal-case tracking-normal font-normal text-zinc-300">
+                  {PRODUCT_CATEGORIES.map((cat) => (
                     <Link
                       key={cat.slug}
                       href={`/shop?category=${cat.slug}`}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="block py-1 text-xs text-stone-600 hover:text-[#B58A63] normal-case tracking-normal font-normal"
+                      className="block py-1 hover:text-[#E1251B]"
                     >
                       • {cat.name}
                     </Link>
                   ))}
                   <Link
-                    href="/shop?category=spare-parts"
+                    href="/shop"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block pt-1.5 text-[11px] font-semibold text-[#B58A63] underline normal-case tracking-normal"
+                    className="block pt-1 text-xs font-bold text-[#E1251B]"
                   >
-                    Lihat Semua Spare Parts →
+                    Semua Katalog Produk →
                   </Link>
                 </div>
               )}
             </div>
 
-            {/* 3. BRAND (Mesin Kopi Accordion) */}
-            <div className="border-b border-stone-200/80 pb-2.5 mb-0.5">
+            {/* Mobile Brands Accordion */}
+            <div className="border-b border-zinc-800 pb-2">
               <button
                 type="button"
-                onClick={() => setMobileBrandOpen((prev) => !prev)}
-                className="w-full flex items-center justify-between py-1 text-stone-900 hover:text-[#B58A63] tracking-[0.2em] uppercase font-bold text-xs"
+                onClick={() => setMobileSection(mobileSection === 'brands' ? null : 'brands')}
+                className="w-full flex items-center justify-between py-1.5 text-white"
               >
-                <span>Brand (Mesin Kopi)</span>
-                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${mobileBrandOpen ? 'rotate-180 text-[#B58A63]' : ''}`} />
+                <span>Brands</span>
+                <ChevronDown className={`w-4 h-4 transition-transform ${mobileSection === 'brands' ? 'rotate-180 text-[#E1251B]' : ''}`} />
               </button>
-              {mobileBrandOpen && (
-                <div className="pl-2 pr-1 pt-2.5 pb-1 space-y-2">
-                  {COFFEE_MACHINE_BRANDS.map((b) => (
+              {mobileSection === 'brands' && (
+                <div className="pl-3 pt-2 space-y-2 normal-case tracking-normal font-normal text-zinc-300">
+                  {SUPPORTED_BRANDS.map((b) => (
                     <Link
                       key={b.slug}
                       href={`/shop?brand=${b.slug}`}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="block py-1 text-xs text-stone-600 hover:text-[#B58A63] normal-case tracking-normal font-normal"
+                      className="block py-1 hover:text-[#E1251B]"
                     >
                       • {b.name}
                     </Link>
                   ))}
                   <Link
-                    href="/shop?category=commercial-espresso-machines"
+                    href="/brands"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block pt-1.5 text-[11px] font-semibold text-[#B58A63] underline normal-case tracking-normal"
+                    className="block pt-1 text-xs font-bold text-[#E1251B]"
                   >
-                    Koleksi Semua Mesin Kopi →
+                    Lihat Semua Brand →
                   </Link>
                 </div>
               )}
             </div>
 
-            {/* 4. CONSULTATION */}
-            <Link
-              href="/consultation"
-              onClick={() => setMobileMenuOpen(false)}
-              className="py-1 hover:text-[#B58A63]"
-            >
-              Consultation
+            <Link href="/technical-support" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-[#E1251B]">
+              Technical Support
+            </Link>
+            <Link href="/about" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-[#E1251B]">
+              About Us
+            </Link>
+            <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-[#E1251B]">
+              Contact
             </Link>
           </nav>
 
-          <div className="pt-4 border-t border-stone-200">
-            <a
-              href={`https://wa.me/${waNumber}?text=${encodeURIComponent('Halo Brewparts, saya ingin konsultasi mesin kopi & suku cadang.')}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full flex items-center justify-center space-x-2.5 bg-[#25D366] hover:bg-emerald-600 text-white py-3 text-xs tracking-widest uppercase font-bold shadow transition-colors"
-            >
-              <WhatsAppIcon className="w-4 h-4 text-white" color="#ffffff" />
-              <span>Konsultasi WhatsApp VIP</span>
-            </a>
-          </div>
+          <a
+            href={`https://wa.me/${waNumber}?text=${encodeURIComponent('Halo Brewparts, saya ingin konsultasi spare parts & teknisi.')}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center justify-center space-x-2 bg-[#25D366] hover:bg-emerald-600 text-white py-3 rounded-lg text-xs tracking-wider uppercase font-bold"
+          >
+            <WhatsAppIcon className="w-4 h-4" color="#ffffff" />
+            <span>WhatsApp Business Support</span>
+          </a>
         </div>
       )}
     </header>
