@@ -203,11 +203,11 @@ export function Navbar() {
                       Search by Part Number
                     </Link>
                     <Link
-                      href="/#services"
+                      href="/jasa"
                       onClick={() => setOpenDropdown(null)}
                       className="block px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-zinc-800 hover:text-white normal-case tracking-normal"
                     >
-                      Jasa Service &amp; Overhaul
+                      Jasa Instalasi &amp; Service
                     </Link>
                   </div>
 

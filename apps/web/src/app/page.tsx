@@ -111,6 +111,96 @@ export default async function HomePage() {
             </div>
           </div>
 
+          {/* 3-PART SELECTION HUB: JASA | SPAREPART | MACHINE */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 pt-2">
+            {/* 1. JASA */}
+            <Link
+              href="/jasa"
+              className="group bg-[#1C1E22] hover:bg-[#22252A] border border-zinc-700/80 hover:border-[#E1251B] rounded-2xl p-6 transition-all flex flex-col justify-between space-y-5 shadow-lg"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-11 h-11 rounded-xl bg-[#E1251B] text-white flex items-center justify-center shadow-md shadow-[#E1251B]/25">
+                    <Wrench className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-400 group-hover:text-[#E1251B] uppercase">
+                    01 / SERVICE
+                  </span>
+                </div>
+                <div>
+                  <h2 className="text-xl font-extrabold text-white tracking-tight uppercase">
+                    JASA
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                    Jasa Instalasi, Service &amp; Maintenance, Overhaul Boiler, serta Service Control kontrak rutin teknisi.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-3 border-t border-zinc-800 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white group-hover:text-[#E1251B]">
+                <span>Pilih Layanan Jasa</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
+
+            {/* 2. SPAREPART */}
+            <Link
+              href="/shop"
+              className="group bg-[#1C1E22] hover:bg-[#22252A] border border-zinc-700/80 hover:border-[#E1251B] rounded-2xl p-6 transition-all flex flex-col justify-between space-y-5 shadow-lg"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-11 h-11 rounded-xl bg-zinc-800 group-hover:bg-[#E1251B] text-white flex items-center justify-center transition-colors">
+                    <Settings className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-400 group-hover:text-[#E1251B] uppercase">
+                    02 / PARTS
+                  </span>
+                </div>
+                <div>
+                  <h2 className="text-xl font-extrabold text-white tracking-tight uppercase">
+                    SPAREPART
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                    Gasket Silikon, Solenoid Valve, Rotary Vane Pump, Keypad, Elektrikal, Expansion Valve &amp; Brass Fitting.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-3 border-t border-zinc-800 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white group-hover:text-[#E1251B]">
+                <span>Cari Sparepart</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
+
+            {/* 3. MACHINE */}
+            <Link
+              href="/shop?category=commercial-espresso-machines"
+              className="group bg-[#1C1E22] hover:bg-[#22252A] border border-zinc-700/80 hover:border-[#E1251B] rounded-2xl p-6 transition-all flex flex-col justify-between space-y-5 shadow-lg"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-11 h-11 rounded-xl bg-zinc-800 group-hover:bg-[#E1251B] text-white flex items-center justify-center transition-colors">
+                    <Cpu className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-zinc-400 group-hover:text-[#E1251B] uppercase">
+                    03 / EQUIPMENT
+                  </span>
+                </div>
+                <div>
+                  <h2 className="text-xl font-extrabold text-white tracking-tight uppercase">
+                    MACHINE
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                    Mesin Espresso Komersial Multi-Group, Home Prosumer &amp; Precision Grinder dari brand Italia dan Jerman.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-3 border-t border-zinc-800 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-white group-hover:text-[#E1251B]">
+                <span>Lihat Mesin Kopi</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Link>
+          </div>
+
           {/* Industrial Hero Visual Box */}
           <div className="relative rounded-2xl overflow-hidden border border-zinc-800 bg-[#0B0C0E] h-[280px] sm:h-[420px] lg:h-[480px] shadow-2xl">
             <Image
