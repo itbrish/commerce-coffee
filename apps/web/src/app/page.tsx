@@ -173,7 +173,7 @@ export default async function HomePage() {
 
             {/* 3. MACHINE */}
             <Link
-              href="/shop?category=commercial-espresso-machines"
+              href="/machine"
               className="group bg-[#1C1E22] hover:bg-[#22252A] border border-zinc-700/80 hover:border-[#E1251B] rounded-2xl p-6 transition-all flex flex-col justify-between space-y-5 shadow-lg"
             >
               <div className="space-y-3">
