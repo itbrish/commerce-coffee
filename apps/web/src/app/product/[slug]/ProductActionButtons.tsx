@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { ShoppingCart, Scale, FileText } from 'lucide-react';
+import Link from 'next/link';
+import { ShoppingCart, Scale, FileText, Cpu } from 'lucide-react';
 import { useCartStore } from '../../../lib/cart-store';
 import { useCompareStore } from '../../../lib/compare-store';
 import { WhatsAppIcon } from '../../../components/WhatsAppIcon';
@@ -11,6 +12,21 @@ export function ProductActionButtons({ product }: { product: any }) {
   const toggleCompare = useCompareStore((state) => state.toggleProduct);
   const compareItems = useCompareStore((state) => state.items);
   const isCompared = compareItems.some((i) => i.id === product.id);
+
+  const catSlug = product.category?.slug || '';
+  const isMachineOrEquipment = [
+    'commercial-espresso-machines',
+    'home-espresso-machines',
+    'coffee-grinders',
+    'coffee-accessories',
+  ].includes(catSlug);
+
+  const jenisParam =
+    catSlug === 'coffee-grinders'
+      ? 'grinder'
+      : catSlug === 'coffee-accessories'
+      ? 'tools'
+      : 'espresso';
 
   const formatRupiah = (num: any) => {
     const val = typeof num === 'string' ? parseFloat(num) : Number(num);
@@ -62,6 +78,23 @@ export function ProductActionButtons({ product }: { product: any }) {
         <ShoppingCart className="w-4 h-4" />
         <span>TAMBAH KE KERANJANG</span>
       </button>
+
+      {/* 2B. Auto-Fill Machine Purchase Form */}
+      {isMachineOrEquipment && (
+        <Link
+          href={`/machine?jenis=${jenisParam}&brand=${encodeURIComponent(
+            product.brand?.name || ''
+          )}&model=${encodeURIComponent(product.name || '')}&price=${encodeURIComponent(
+            String(product.price || '')
+          )}&status=${encodeURIComponent(
+            product.stock > 0 ? 'Beli Unit Baru (Ready Stock)' : 'Beli Unit (Pre-Order / Indent)'
+          )}&photo=${encodeURIComponent(primaryImg || '')}`}
+          className="w-full flex items-center justify-center space-x-2.5 bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-[#141517] py-3 px-5 rounded-xl text-xs tracking-wider uppercase font-bold transition-all"
+        >
+          <Cpu className="w-4 h-4 text-[#E1251B]" />
+          <span>BELI / AJUKAN VIA FORM MACHINE</span>
+        </Link>
+      )}
 
       {/* 3. Technical Comparison */}
       <button

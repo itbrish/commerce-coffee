@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   Coffee,
   Disc,
@@ -12,16 +13,18 @@ import {
   Upload,
   X,
   Image as ImageIcon,
+  ShoppingBag,
 } from 'lucide-react';
 import { WhatsAppIcon } from '../../components/WhatsAppIcon';
 import { getApiUrl } from '../../lib/api';
 
 type MachineOption = {
-  id: string;
+  id: 'espresso' | 'grinder' | 'tools';
   title: string;
   jenisLabel: string;
   code: string;
   catalogHref: string;
+  categorySlugs: string[];
   desc: string;
   examples: string[];
   icon: React.ComponentType<{ className?: string }>;
@@ -34,6 +37,7 @@ const MACHINE_OPTIONS: MachineOption[] = [
     jenisLabel: 'Espresso',
     code: 'EQP-01',
     catalogHref: '/shop?category=commercial-espresso-machines',
+    categorySlugs: ['commercial-espresso-machines', 'home-espresso-machines'],
     desc: 'Mesin espresso komersial multi-group, single group cafe, maupun mesin prosumer untuk bar dan roastery.',
     examples: ['La Marzocco', 'Victoria Arduino', 'Nuova Simonelli', 'Rancilio / Rocket'],
     icon: Coffee,
@@ -44,6 +48,7 @@ const MACHINE_OPTIONS: MachineOption[] = [
     jenisLabel: 'Grinder',
     code: 'EQP-02',
     catalogHref: '/shop?category=coffee-grinders',
+    categorySlugs: ['coffee-grinders'],
     desc: 'Precision burr grinder komersial flat/conical burr, gravimetric doser, maupun single-dose grinder.',
     examples: ['Mazzer', 'Eureka', 'Mahlkönig', 'Anfim / Mythos'],
     icon: Disc,
@@ -54,20 +59,31 @@ const MACHINE_OPTIONS: MachineOption[] = [
     jenisLabel: 'Tools',
     code: 'EQP-03',
     catalogHref: '/shop?category=coffee-accessories',
+    categorySlugs: ['coffee-accessories'],
     desc: 'Peralatan pendukung bar & kalibrasi presisi: tamper terkalibrasi, digital scale, portafilter, dan water filtration.',
     examples: ['Calibrated Tamper', 'Acaia Scale', 'Bottomless Portafilter', 'Water Filter System'],
     icon: Wrench,
   },
 ];
 
-export default function MachinePage() {
-  const [selectedId, setSelectedId] = useState<string>('espresso');
+function formatNumberId(val: any): string {
+  const num = typeof val === 'string' ? parseFloat(val) : Number(val);
+  if (!num || Number.isNaN(num)) return '';
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num);
+}
+
+function MachinePageContent() {
+  const searchParams = useSearchParams();
+  const [selectedId, setSelectedId] = useState<'espresso' | 'grinder' | 'tools'>('espresso');
   const formRef = useRef<HTMLDivElement>(null);
+
+  const [products, setProducts] = useState<any[]>([]);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     brand: '',
     model: '',
-    status: 'Baru (Brand New)',
+    status: 'Beli Unit Baru (Brand New)',
     price: '',
   });
 
@@ -76,11 +92,101 @@ export default function MachinePage() {
   const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string>('');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
+  // Auto-fill from URL params when redirected from catalog / product detail
+  useEffect(() => {
+    const jenisParam = searchParams.get('jenis');
+    const brandParam = searchParams.get('brand');
+    const modelParam = searchParams.get('model');
+    const priceParam = searchParams.get('price');
+    const statusParam = searchParams.get('status');
+    const photoParam = searchParams.get('photo');
+
+    if (jenisParam === 'espresso' || jenisParam === 'grinder' || jenisParam === 'tools') {
+      setSelectedId(jenisParam);
+    }
+
+    if (brandParam || modelParam || priceParam || statusParam || photoParam) {
+      setFormData((prev) => ({
+        brand: brandParam || prev.brand,
+        model: modelParam || prev.model,
+        price: priceParam ? formatNumberId(priceParam) : prev.price,
+        status: statusParam || prev.status,
+      }));
+      if (photoParam) {
+        setPhotoPreview(photoParam);
+        setPhotoName(modelParam ? `${modelParam}.jpg` : 'unit-image.jpg');
+        setUploadedPhotoUrl(
+          photoParam.startsWith('http')
+            ? photoParam
+            : typeof window !== 'undefined'
+            ? `${window.location.origin}${photoParam}`
+            : photoParam
+        );
+      }
+      setTimeout(() => {
+        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
+  }, [searchParams]);
+
+  // Fetch available machines/grinders/tools from API for quick selection
+  useEffect(() => {
+    const loadCatalog = async () => {
+      try {
+        const res = await fetch(`${getApiUrl()}/products?limit=50`);
+        if (res.ok) {
+          const json = await res.json();
+          const items = Array.isArray(json?.data)
+            ? json.data
+            : Array.isArray(json?.data?.items)
+            ? json.data.items
+            : [];
+          setProducts(items);
+        }
+      } catch (err) {
+        console.warn('Could not load quick machine catalog:', err);
+      }
+    };
+    loadCatalog();
+  }, []);
+
   const activeOption =
     MACHINE_OPTIONS.find((m) => m.id === selectedId) || MACHINE_OPTIONS[0];
 
-  const handleSelectMachine = (id: string) => {
+  const matchingProducts = products.filter((p) =>
+    activeOption.categorySlugs.includes(p.category?.slug)
+  );
+
+  const handleSelectMachineType = (id: 'espresso' | 'grinder' | 'tools') => {
     setSelectedId(id);
+    setSelectedProductId(null);
+  };
+
+  // Auto-select & auto-fill form when user picks a specific machine to buy
+  const handlePickProductForForm = (prod: any) => {
+    const primaryImg =
+      prod.images?.find((img: any) => img.isPrimary)?.url ||
+      prod.images?.[0]?.url ||
+      '/images/hero-industrial-espresso.jpg';
+
+    setSelectedProductId(prod.id);
+    setFormData({
+      brand: prod.brand?.name || 'Brewparts',
+      model: prod.name || '',
+      status: prod.stock > 0 ? 'Beli Unit Baru (Ready Stock)' : 'Beli Unit (Pre-Order / Indent)',
+      price: formatNumberId(prod.price),
+    });
+
+    setPhotoPreview(primaryImg);
+    setPhotoName(`${prod.slug || 'unit'}.jpg`);
+    setUploadedPhotoUrl(
+      primaryImg.startsWith('http')
+        ? primaryImg
+        : typeof window !== 'undefined'
+        ? `${window.location.origin}${primaryImg}`
+        : primaryImg
+    );
+
     if (formRef.current) {
       formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -171,7 +277,7 @@ export default function MachinePage() {
             Pilihan Jenis Machine
           </h1>
           <p className="text-sm sm:text-base text-zinc-400 max-w-2xl leading-relaxed">
-            Pilih kategori mesin atau peralatan di bawah ini (Espresso Machine, Grinder, atau Tools), lalu isi formulir pengajuan atau penawaran unit untuk langsung dikirim ke WhatsApp Brewparts.
+            Pilih jenis mesin (Espresso Machine, Grinder, atau Tools), klik unit yang ingin dibeli untuk mengisi formulir otomatis, atau isi manual lalu submit ke WhatsApp Brewparts.
           </p>
         </div>
       </section>
@@ -194,11 +300,11 @@ export default function MachinePage() {
               return (
                 <div
                   key={opt.id}
-                  onClick={() => handleSelectMachine(opt.id)}
+                  onClick={() => handleSelectMachineType(opt.id)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') handleSelectMachine(opt.id);
+                    if (e.key === 'Enter' || e.key === ' ') handleSelectMachineType(opt.id);
                   }}
                   className={`cursor-pointer rounded-2xl p-6 border transition-all flex flex-col justify-between space-y-5 ${
                     isSelected
@@ -280,6 +386,72 @@ export default function MachinePage() {
           </div>
         </div>
 
+        {/* 2B. QUICK PICK UNIT YANG MAU DIBELI (AUTO-FILL FORM) */}
+        {matchingProducts.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#141517] font-bold">
+                Pilih Unit {activeOption.title} yang Mau Dibeli (Otomatis Terisi ke Form)
+              </span>
+              <span className="text-xs text-zinc-500 font-mono">
+                {matchingProducts.length} Unit Tersedia
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {matchingProducts.map((prod) => {
+                const img =
+                  prod.images?.find((i: any) => i.isPrimary)?.url ||
+                  prod.images?.[0]?.url ||
+                  '/images/hero-industrial-espresso.jpg';
+                const isPicked = selectedProductId === prod.id;
+
+                return (
+                  <div
+                    key={prod.id}
+                    className={`bg-white rounded-xl border p-4 flex flex-col justify-between space-y-3 transition-all ${
+                      isPicked
+                        ? 'border-[#E1251B] ring-2 ring-[#E1251B]/25 shadow-md'
+                        : 'border-zinc-200 hover:border-[#E1251B]'
+                    }`}
+                  >
+                    <div>
+                      <div className="relative h-36 w-full bg-[#F9FAFB] rounded-lg overflow-hidden border border-zinc-100 flex items-center justify-center mb-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={img}
+                          alt={prod.name}
+                          className="max-h-full max-w-full object-contain p-2"
+                        />
+                        <span className="absolute top-2 left-2 bg-[#141517] text-white text-[9px] font-mono px-1.5 py-0.5 rounded">
+                          {prod.brand?.name || 'OEM'}
+                        </span>
+                      </div>
+                      <h3 className="text-xs font-bold text-[#141517] line-clamp-2">{prod.name}</h3>
+                      <p className="font-price text-sm font-extrabold text-[#E1251B] mt-1">
+                        Rp {formatNumberId(prod.price)}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handlePickProductForForm(prod)}
+                      className={`w-full py-2 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider flex items-center justify-center space-x-1.5 transition-colors ${
+                        isPicked
+                          ? 'bg-[#E1251B] text-white'
+                          : 'bg-[#141517] hover:bg-[#E1251B] text-white'
+                      }`}
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>{isPicked ? 'Terpilih di Form ✓' : 'Pilih Unit Ini'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* 3. WEB FORM MACHINE (JUDUL DINAMIS: Jenis Mesin: Espresso / Grinder / Tools) */}
         <div ref={formRef} className="scroll-mt-24">
           <div className="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-md">
@@ -342,7 +514,7 @@ export default function MachinePage() {
                           Klik untuk Upload Photo Mesin
                         </span>
                         <span className="text-[11px] text-zinc-500 block">
-                          Format JPG, PNG, atau WebP dari komputer / HP
+                          Atau pilih unit dari daftar di atas untuk otomatis terisi
                         </span>
                       </div>
                       <input
@@ -412,7 +584,9 @@ export default function MachinePage() {
                       onChange={handleChange}
                       className="w-full bg-[#F9FAFB] border border-zinc-300 focus:border-[#E1251B] rounded-lg px-4 py-3 text-xs sm:text-sm text-[#141517] focus:outline-none focus:ring-2 focus:ring-[#E1251B]/15"
                     >
-                      <option value="Baru (Brand New)">Baru (Brand New)</option>
+                      <option value="Beli Unit Baru (Brand New)">Beli Unit Baru (Brand New)</option>
+                      <option value="Beli Unit Baru (Ready Stock)">Beli Unit Baru (Ready Stock)</option>
+                      <option value="Beli Unit (Pre-Order / Indent)">Beli Unit (Pre-Order / Indent)</option>
                       <option value="Bekas / Second (Used)">Bekas / Second (Used)</option>
                       <option value="Refurbished / Rekondisi">Refurbished / Rekondisi</option>
                       <option value="Butuh Penawaran (Request Quotation)">Butuh Penawaran (Request Quotation)</option>
@@ -468,5 +642,19 @@ export default function MachinePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function MachinePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F4F5F7] flex items-center justify-center text-sm text-zinc-500 font-mono">
+          Loading Brewparts Machine Selection...
+        </div>
+      }
+    >
+      <MachinePageContent />
+    </Suspense>
   );
 }
